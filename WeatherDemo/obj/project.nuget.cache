@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "dgSpecHash": "MTzEW593MPU=",
+  "success": true,
+  "projectFilePath": "/home/master/RiderProjects/WeatherDemo/WeatherDemo/WeatherDemo.csproj",
+  "expectedPackageFiles": [
+    "/home/master/.nuget/packages/microsoft.dotnet.ilcompiler/9.0.14/microsoft.dotnet.ilcompiler.9.0.14.nupkg.sha512",
+    "/home/master/.nuget/packages/microsoft.net.illink.tasks/9.0.14/microsoft.net.illink.tasks.9.0.14.nupkg.sha512",
+    "/home/master/.nuget/packages/runtime.linux-x64.microsoft.dotnet.ilcompiler/9.0.14/runtime.linux-x64.microsoft.dotnet.ilcompiler.9.0.14.nupkg.sha512"
+  ],
+  "logs": []
+}

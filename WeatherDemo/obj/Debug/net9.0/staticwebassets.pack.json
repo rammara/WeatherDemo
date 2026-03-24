@@ -1,0 +1,29 @@
+{
+  "Files": [
+    {
+      "Id": "/home/master/RiderProjects/WeatherDemo/WeatherDemo/wwwroot/default.html",
+      "PackagePath": "staticwebassets/default.html"
+    },
+    {
+      "Id": "obj/Debug/net9.0/staticwebassets/msbuild.WeatherDemo.Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssetEndpoints.props"
+    },
+    {
+      "Id": "obj/Debug/net9.0/staticwebassets/msbuild.WeatherDemo.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj/Debug/net9.0/staticwebassets/msbuild.build.WeatherDemo.props",
+      "PackagePath": "build\\WeatherDemo.props"
+    },
+    {
+      "Id": "obj/Debug/net9.0/staticwebassets/msbuild.buildMultiTargeting.WeatherDemo.props",
+      "PackagePath": "buildMultiTargeting\\WeatherDemo.props"
+    },
+    {
+      "Id": "obj/Debug/net9.0/staticwebassets/msbuild.buildTransitive.WeatherDemo.props",
+      "PackagePath": "buildTransitive\\WeatherDemo.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

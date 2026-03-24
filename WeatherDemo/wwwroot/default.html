@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Погода демо</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .weather-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            backdrop-filter: blur(5px);
+            transition: transform 0.3s;
+        }
+        .weather-card:hover {
+            transform: translateY(-5px);
+        }
+        .current-weather {
+            text-align: center;
+            padding: 20px;
+        }
+        .current-temp {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .weather-icon {
+            width: 80px;
+            height: 80px;
+        }
+        .hourly-item {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 10px;
+            text-align: center;
+            min-width: 90px;
+        }
+        .hourly-scroll {
+            overflow-x: auto;
+            display: flex;
+            gap: 12px;
+            padding-bottom: 10px;
+        }
+        .forecast-day {
+            text-align: center;
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+        }
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 300px;
+        }
+        .error-message {
+            text-align: center;
+            padding: 40px;
+            background: #f8d7da;
+            border-radius: 12px;
+        }
+        .retry-btn {
+            margin-top: 15px;
+        }
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            color: rgba(255,255,255,0.8);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1 class="text-center text-white mb-4">🌤️ Прогноз погоды</h1>
+    <div id="weatherContent">
+        <div class="loading">
+            <div class="spinner-border text-light" role="status">
+                <span class="visually-hidden">Загрузка...</span>
+            </div>
+            <span class="ms-3 text-white">Подождите, определяем местоположение...</span>
+        </div>
+    </div>
+    <footer>
+        Данные предоставлены <a href="https://www.weatherapi.com/" target="_blank" class="text-white">WeatherAPI</a>
+    </footer>
+</div>
+
+<script>
+    const DEFAULT_LAT = 55.7558;
+    const DEFAULT_LON = 37.6173;
+    const weatherContent = document.getElementById('weatherContent');
+
+    function getLocation() {
+        return new Promise((resolve, reject) => {
+            if (!navigator.geolocation) {
+                reject(new Error('Геолокация не поддерживается браузером'));
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    resolve({
+                        lat: position.coords.latitude,
+                        lon: position.coords.longitude
+                    });
+                },
+                (error) => {
+                    reject(error);
+                },
+                { timeout: 2000 }
+            );
+        });
+    }
+
+    async function fetchWeather(lat, lon) {
+        const response = await fetch(`/weather?lat=${lat}&lon=${lon}`);
+        if (!response.ok) {
+            throw new Error(`Ошибка сервера: ${response.status}`);
+        }
+        return await response.json();
+    }
+
+    function getCurrentHourFromLocaltime(localtime) {
+        const hourMatch = localtime.match(/\s(\d{2}):/);
+        return hourMatch ? parseInt(hourMatch[1]) : 0;
+    }
+    
+    function filterTodayHours(hours, currentHour) {
+        return hours.filter(hour => {
+            const hourNumber = parseInt(hour.time.split(' ')[1].split(':')[0]);
+            return hourNumber >= currentHour;
+        });
+    }
+
+    function renderCurrentWeather(current, location) {
+        return `
+                <div class="col-md-6 mx-auto">
+                    <div class="weather-card current-weather">
+                        <h3>${location.name}, ${location.country}</h3>
+                        <p class="text-muted">${new Date(location.localtime).toLocaleString('ru-RU')}</p>
+                        <img src="${current.condition.icon}" alt="${current.condition.text}" class="weather-icon">
+                        <div class="current-temp">${Math.round(current.temp_c)}°C</div>
+                        <p>${current.condition.text}</p>
+                        <p>Ощущается как ${Math.round(current.feelslike_c)}°C</p>
+                        <p>Влажность: ${current.humidity}% | Ветер: ${current.wind_kph} км/ч</p>
+                    </div>
+                </div>
+            `;
+    }
+    
+    function renderHourlyForecast(forecastDays, localtime) {
+        if (!forecastDays || forecastDays.length === 0) return '<p class="text-center">Нет данных почасового прогноза</p>';
+
+        const today = forecastDays[0];
+        const tomorrow = forecastDays[1];
+        const currentHour = getCurrentHourFromLocaltime(localtime);
+
+        let hoursHtml = '<h4 class="mt-4 mb-3">Почасовой прогноз</h4><div class="hourly-scroll">';
+        
+        const remainingToday = filterTodayHours(today.hour, currentHour);
+        remainingToday.forEach(hour => {
+            const timeStr = hour.time.split(' ')[1].slice(0, 5); // HH:MM
+            hoursHtml += `
+                    <div class="hourly-item">
+                        <strong>${timeStr}</strong><br>
+                        <img src="${hour.condition.icon}" width="40" height="40" alt="${hour.condition.text}"><br>
+                        ${Math.round(hour.temp_c)}°C
+                    </div>
+                `;
+        });
+        
+        if (tomorrow && tomorrow.hour) {
+            tomorrow.hour.forEach(hour => {
+                const timeStr = hour.time.split(' ')[1].slice(0, 5);
+                hoursHtml += `
+                        <div class="hourly-item">
+                            <strong>${timeStr}</strong><br>
+                            <img src="${hour.condition.icon}" width="40" height="40" alt="${hour.condition.text}"><br>
+                            ${Math.round(hour.temp_c)}°C
+                        </div>
+                    `;
+            });
+        }
+
+        hoursHtml += '</div>';
+        return hoursHtml;
+    }
+    
+    function renderThreeDaysForecast(forecastDays) {
+        if (!forecastDays || forecastDays.length === 0) return '<p class="text-center">Нет данных прогноза на дни</p>';
+
+        let daysHtml = '<h4 class="mt-4 mb-3">Прогноз на 3 дня</h4><div class="row">';
+        forecastDays.forEach(day => {
+            const date = new Date(day.date);
+            const dayName = date.toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'numeric' });
+            daysHtml += `
+                    <div class="col-md-4 mb-3">
+                        <div class="forecast-day">
+                            <strong>${dayName}</strong><br>
+                            <img src="${day.day.condition.icon}" width="50" height="50" alt="${day.day.condition.text}"><br>
+                            ${Math.round(day.day.maxtemp_c)}° / ${Math.round(day.day.mintemp_c)}°C<br>
+                            ${day.day.condition.text}
+                        </div>
+                    </div>
+                `;
+        });
+        daysHtml += '</div>';
+        return daysHtml;
+    }
+    
+    function showLoading() {
+        weatherContent.innerHTML = `
+                <div class="loading">
+                    <div class="spinner-border text-light" role="status">
+                        <span class="visually-hidden">Загрузка...</span>
+                    </div>
+                    <span class="ms-3 text-white">Подождите, загружаем данные...</span>
+                </div>
+            `;
+    }
+    
+    function showError(message) {
+        weatherContent.innerHTML = `
+                <div class="error-message">
+                    <h4>⚠️ Ошибка</h4>
+                    <p>${message}</p>
+                    <button class="btn btn-primary retry-btn" onclick="loadWeather()">Повторить запрос</button>
+                </div>
+            `;
+    }
+
+    async function loadWeather() {
+        showLoading();
+
+        let lat, lon;
+
+        try {
+            const location = await getLocation();
+            lat = location.lat;
+            lon = location.lon;
+        } catch (err) {
+            console.warn('Геолокация не доступна, по умолчанию г. Москва', err.message);
+            lat = DEFAULT_LAT;
+            lon = DEFAULT_LON;
+        }
+
+        try {
+            const data = await fetchWeather(lat, lon);
+            const currentHtml = renderCurrentWeather(data.current, data.location);
+            const hourlyHtml = renderHourlyForecast(data.forecast.forecastday, data.location.localtime);
+            const daysHtml = renderThreeDaysForecast(data.forecast.forecastday);
+
+            weatherContent.innerHTML = `
+                    <div class="row">
+                        ${currentHtml}
+                    </div>
+                    ${hourlyHtml}
+                    ${daysHtml}
+                `;
+        } catch (error) {
+            console.error('Ошибка загрузки погоды:', error);
+            showError('Не удалось загрузить данные о погоде. Проверьте соединение с интернетом или попробуйте позже.');
+        }
+    }
+
+    loadWeather();
+</script>
+</body>
+</html>
